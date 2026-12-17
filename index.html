@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#180d19">
+<title>Для тебя ❤️</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    min-height: 100svh; overflow: hidden; display: grid; place-items: center;
+    color: #fff4f5; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background:
+      radial-gradient(ellipse at 50% 42%, rgba(125,39,74,.36), transparent 48%),
+      radial-gradient(ellipse at 15% 15%, rgba(92,43,78,.22), transparent 40%),
+      linear-gradient(145deg, #100b17, #24101e 55%, #120c19);
+  }
+  .glow { position: fixed; width: 75vw; height: 75vw; max-width: 430px; max-height: 430px;
+    border-radius: 50%; background: #ff477a; filter: blur(110px); opacity: .12; pointer-events:none; }
+  main { position: relative; z-index: 1; width: min(100%, 480px); min-height: 100svh;
+    padding: max(34px, env(safe-area-inset-top)) 26px max(30px, env(safe-area-inset-bottom));
+    display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+  .eyebrow { color:#e9a9bd; font-size:11px; letter-spacing:.28em; text-transform:uppercase; margin-bottom:26px; opacity:.85; }
+  .hint { color:rgba(255,230,237,.7); font-size:14px; letter-spacing:.04em; margin-top:30px; transition:opacity .4s; }
+  .heart-button { border:0; background:transparent; padding:20px; cursor:pointer; -webkit-tap-highlight-color:transparent;
+    position:relative; outline:none; }
+  .heart-wrap { position:relative; display:block; font-size: clamp(112px, 34vw, 156px); line-height:1;
+    filter: drop-shadow(0 12px 28px rgba(255,48,104,.25)); animation: heartbeat 1.65s ease-in-out infinite; }
+  .heart { display:block; }
+  .bandage { position:absolute; font-size:.36em; left:47%; top:40%; transform:translate(-50%,-50%) rotate(-35deg);
+    filter: drop-shadow(0 3px 5px rgba(0,0,0,.35)); }
+  .heart-button:active .heart-wrap { transform:scale(.92); }
+  .message { min-height: 116px; display:flex; flex-direction:column; justify-content:center; align-items:center; margin-top:8px; }
+  .message h1 { margin:0; font-size:clamp(36px, 10vw, 48px); line-height:1.12; font-weight:650; letter-spacing:-.045em;
+    text-shadow:0 4px 28px rgba(255,91,139,.18); transition:opacity .65s ease, filter .65s ease, transform .65s ease; }
+  .message h1.out { opacity:0; filter:blur(12px); transform:translateY(10px) scale(.96); }
+  .message p { margin:14px 0 0; color:#e9b7c8; font-size:14px; line-height:1.6; opacity:0; transform:translateY(8px);
+    transition:opacity .8s ease .2s, transform .8s ease .2s; }
+  .message p.show { opacity:.9; transform:translateY(0); }
+  .clicked .heart-wrap { animation: heartAway .8s forwards; }
+  .clicked .hint { opacity:0; }
+  .again { margin-top:24px; border:1px solid rgba(255,205,220,.25); color:#f6cbd8; background:rgba(255,255,255,.05);
+    border-radius:999px; padding:11px 18px; font-size:13px; opacity:0; pointer-events:none; transition:opacity .5s; }
+  .again.show { opacity:1; pointer-events:auto; }
+  .sparkle { position:fixed; pointer-events:none; color:#ff9ab7; opacity:0; animation: floatUp 2.8s ease-out forwards; }
+  @keyframes heartbeat { 0%,100%{transform:scale(1)} 8%{transform:scale(1.07)} 16%{transform:scale(1)} 25%{transform:scale(1.04)} 34%{transform:scale(1)} }
+  @keyframes heartAway { 0%{transform:scale(1);opacity:1} 45%{transform:scale(1.16);opacity:1} 100%{transform:scale(.55) translateY(-30px);opacity:0} }
+  @keyframes floatUp { 0%{transform:translateY(0) scale(.5) rotate(0);opacity:0} 15%{opacity:.85} 100%{transform:translateY(-190px) scale(1.2) rotate(25deg);opacity:0} }
+  @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; } }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<main id="scene">
+  <div class="eyebrow">маленькое послание для тебя</div>
+  <button class="heart-button" id="heartButton" aria-label="Нажми на забинтованное сердечко">
+    <span class="heart-wrap"><span class="heart">❤️</span><span class="bandage">🩹</span></span>
+  </button>
+  <div class="message" aria-live="polite">
+    <h1 id="message">Нажми на сердце</h1>
+    <p id="submessage">У меня есть кое-что важное для тебя…</p>
+  </div>
+  <div class="hint" id="hint">коснись сердечка</div>
+  <button class="again" id="again">Посмотреть ещё раз</button>
+</main>
+<script>
+  const scene = document.getElementById('scene');
+  const heartButton = document.getElementById('heartButton');
+  const message = document.getElementById('message');
+  const submessage = document.getElementById('submessage');
+  const hint = document.getElementById('hint');
+  const again = document.getElementById('again');
+  let started = false;
+
+  function makeSparkles() {
+    const symbols = ['♡', '✦', '♥', '✧'];
+    for (let i = 0; i < 13; i++) {
+      const s = document.createElement('span');
+      s.className = 'sparkle';
+      s.textContent = symbols[i % symbols.length];
+      s.style.left = (12 + Math.random() * 76) + 'vw';
+      s.style.top = (42 + Math.random() * 25) + 'vh';
+      s.style.fontSize = (13 + Math.random() * 19) + 'px';
+      s.style.animationDelay = (Math.random() * .8) + 's';
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), 3600);
+    }
+  }
+  function reveal() {
+    if (started) return;
+    started = true;
+    scene.classList.add('clicked');
+    hint.textContent = '';
+    makeSparkles();
+    message.classList.add('out');
+    setTimeout(() => {
+      message.textContent = 'Прости…';
+      message.classList.remove('out');
+    }, 700);
+    setTimeout(() => {
+      message.classList.add('out');
+      setTimeout(() => {
+        message.textContent = 'Я люблю тебя, очень сильно';
+        message.style.fontSize = 'clamp(34px, 9vw, 44px)';
+        message.classList.remove('out');
+        submessage.textContent = 'И хочу, чтобы ты всегда это знала. ❤️';
+        submessage.classList.add('show');
+        again.classList.add('show');
+      }, 650);
+    }, 2200);
+  }
+  function reset() {
+    started = false;
+    scene.classList.remove('clicked');
+    message.textContent = 'Нажми на сердце';
+    message.style.fontSize = '';
+    message.classList.remove('out');
+    submessage.textContent = 'У меня есть кое-что важное для тебя…';
+    submessage.classList.remove('show');
+    hint.textContent = 'коснись сердечка';
+    again.classList.remove('show');
+  }
+  heartButton.addEventListener('click', reveal);
+  again.addEventListener('click', reset);
+</script>
+</body>
+</html>
